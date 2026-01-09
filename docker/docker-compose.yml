@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  apple-detector:
+    build: .
+    container_name: apple-detector-app
+    volumes:
+      # Mount X11 socket for GUI display (Linux/Mac)
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # Mount project directory for development
+      - .:/app
+      # Persistent storage for models and results
+      - ./models:/app/models
+      - ./results:/app/results
+      - ./dataset:/app/dataset
+      - ./dataset_split:/app/dataset_split
+    environment:
+      - DISPLAY=${DISPLAY}
+      - PYTHONPATH=/app
+      - TF_CPP_MIN_LOG_LEVEL=2
+    network_mode: host
+    stdin_open: true
+    tty: true
+    # For GUI applications
+    privileged: true
+    
+  # Alternative web-only service (no GUI)
+  apple-detector-web:
+    build: .
+    container_name: apple-detector-web
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - ./models:/app/models
+      - ./results:/app/results
+      - ./uploads:/app/uploads
+    environment:
+      - PYTHONPATH=/app
+      - TF_CPP_MIN_LOG_LEVEL=2
+    command: ["python", "-c", "from src.gui.demo_gui import *; print('Web mode - GUI disabled')"]
+    profiles:
+      - web
